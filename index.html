@@ -645,8 +645,8 @@ function checkAdmin() {
   if (pwd === ADMIN_PASSWORD) {
     document.getElementById('adminLogin').style.display = 'none';
     document.getElementById('adminContent').style.display = 'block';
-    renderAdminList('homem');
-    renderAdminList('mulher');
+    renderAdminFull('homem');
+    renderAdminFull('mulher');
   } else {
     showToast('Senha incorreta ❌');
   }
@@ -661,11 +661,12 @@ function showAdminTab(t) {
   document.getElementById('admin-tab-h').style.color = t === 'homem' ? '#fff' : '#333';
   document.getElementById('admin-tab-m').style.background = t === 'mulher' ? '#4a1535' : '#eee';
   document.getElementById('admin-tab-m').style.color = t === 'mulher' ? '#fff' : '#333';
+  renderAdminFull(t);
 }
 
 function renderAdminList(rifa) {
   const list = document.getElementById('list-' + rifa);
-  const items = Object.entries(state[rifa]).filter(([k, v]) => v && v.nome);
+  const items = Object.entries(state[rifa]).filter(([k, v]) => v && v.numero);
   if (!items.length) { list.innerHTML = '<p style="font-size:0.8rem;color:#aaa;padding:8px 0;">Nenhuma reserva ainda</p>'; return; }
   list.innerHTML = items.sort((a,b)=>a[0]-b[0]).map(([num, d]) => {
     const pad = num < 10 ? '0'+num : ''+num;
@@ -676,10 +677,58 @@ function renderAdminList(rifa) {
         <div class="name-txt">${d.nome}</div>
         <div class="status-txt" style="color:${statusColor}">${d.status === 'pago' ? 'PAGO ✅' : '⏳ aguardando pgt'}</div>
       </div>
-      ${d.status !== 'pago' ? `<button class="btn-pagar" onclick="adminPagar('${rifa}',${num})">✅ Pago</button>` : ''}
+      ${d.status !== 'pago' ? `<button class="btn-pagar" onclick="adminPagar('${rifa}',${num})">✅</button>` : ''}
+      <button class="btn-editar" onclick="adminEditar('${rifa}',${num},'${d.nome}')" style="padding:4px 8px;border:none;border-radius:4px;cursor:pointer;font-size:0.7rem;font-weight:600;background:#1565C0;color:#fff;">✏️</button>
       <button class="btn-liberar" onclick="adminLiberar('${rifa}',${num})">🗑</button>
     </div>`;
   }).join('');
+}
+
+// Formulário para adicionar número manualmente
+function renderAdminForm(rifa) {
+  return `
+  <div style="border:1px solid #e0e0e0;border-radius:8px;padding:10px;margin-bottom:10px;background:#fafafa;">
+    <p style="font-size:0.75rem;font-weight:700;color:#555;margin-bottom:6px;">➕ Adicionar manualmente</p>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+      <input type="number" id="admin-num-${rifa}" min="1" max="100" placeholder="Nº" style="width:52px;padding:6px;border:1px solid #ddd;border-radius:6px;font-size:0.85rem;">
+      <input type="text" id="admin-nome-${rifa}" placeholder="Nome da pessoa" style="flex:1;min-width:120px;padding:6px;border:1px solid #ddd;border-radius:6px;font-size:0.85rem;">
+      <select id="admin-status-${rifa}" style="padding:6px;border:1px solid #ddd;border-radius:6px;font-size:0.82rem;">
+        <option value="reservado">Reservado</option>
+        <option value="pago">Pago ✅</option>
+      </select>
+      <button onclick="adminAdicionar('${rifa}')" style="padding:6px 10px;background:#2d5016;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.82rem;font-weight:700;">Salvar</button>
+    </div>
+  </div>`;
+}
+
+async function adminAdicionar(rifa) {
+  const num = parseInt(document.getElementById('admin-num-'+rifa).value);
+  const nome = document.getElementById('admin-nome-'+rifa).value.trim();
+  const status = document.getElementById('admin-status-'+rifa).value;
+  if (!num || num < 1 || num > 100) { showToast('Número inválido!'); return; }
+  if (!nome) { showToast('Informe o nome!'); return; }
+  state[rifa][num] = { status, nome, rifa, numero: num, ts: Date.now() };
+  await writeBin(state); saveToStorage();
+  renderGrid(rifa); updateStats(rifa); renderAdminFull(rifa);
+  document.getElementById('admin-num-'+rifa).value = '';
+  document.getElementById('admin-nome-'+rifa).value = '';
+  showToast(`✅ Nº ${num} — ${nome} adicionado!`);
+}
+
+async function adminEditar(rifa, num, nomeAtual) {
+  const novoNome = prompt(`Editar nome do número ${num}:`, nomeAtual);
+  if (!novoNome || !novoNome.trim()) return;
+  state[rifa][num].nome = novoNome.trim();
+  await writeBin(state); saveToStorage();
+  renderGrid(rifa); renderAdminFull(rifa);
+  showToast(`✏️ Nome atualizado!`);
+}
+
+function renderAdminFull(rifa) {
+  const container = document.getElementById('admin-' + rifa);
+  const h3 = `<h3>Reservas — Rifa ${rifa === 'homem' ? 'Homem 🟢' : 'Mulher 🩷'}</h3>`;
+  container.innerHTML = h3 + renderAdminForm(rifa) + `<div class="admin-list" id="list-${rifa}"></div>`;
+  renderAdminList(rifa);
 }
 
 async function adminPagar(rifa, num) {
@@ -687,7 +736,7 @@ async function adminPagar(rifa, num) {
   state[rifa][num] = data;
   await writeBin(state);
   saveToStorage();
-  renderGrid(rifa); updateStats(rifa); renderAdminList(rifa);
+  renderGrid(rifa); updateStats(rifa); renderAdminFull(rifa);
   showToast(`💰 Nº ${num} marcado como pago!`);
 }
 
@@ -696,7 +745,7 @@ async function adminLiberar(rifa, num) {
   delete state[rifa][num];
   await writeBin(state);
   saveToStorage();
-  renderGrid(rifa); updateStats(rifa); renderAdminList(rifa);
+  renderGrid(rifa); updateStats(rifa); renderAdminFull(rifa);
   showToast(`🔓 Nº ${num} liberado!`);
 }
 
