@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Rifa dos Noivos 💍 Luiz &amp; Nathani</title>
+
+<!-- JSONBin SDK não precisa de imports externos -->
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',sans-serif;background:#f5f0e3;min-height:100vh;}
+
+/* ===================== HEADER ===================== */
+.header{text-align:center;padding:20px 16px 10px;position:relative;}
+.header h1{font-size:1.4rem;font-weight:900;letter-spacing:2px;color:#2d5016;text-transform:uppercase;}
+.header .subtitle{font-size:1.1rem;color:#666;margin:2px 0 6px;}
+.header .tagline{font-size:0.8rem;color:#888;}
+
+/* ===================== TABS ===================== */
+.tabs{display:flex;margin:12px 12px 0;border-radius:12px 12px 0 0;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.tab{flex:1;padding:12px 8px;text-align:center;cursor:pointer;font-weight:700;font-size:0.85rem;transition:.2s;border:none;outline:none;}
+.tab.homem{background:#e8f0e3;color:#2d5016;}
+.tab.homem.active{background:#2d5016;color:#fff;}
+.tab.mulher{background:#f5e8ef;color:#4a1535;}
+.tab.mulher.active{background:#4a1535;color:#fff;}
+
+/* ===================== RIFA PANEL ===================== */
+.rifa-panel{display:none;padding:12px;animation:fadeIn .3s;}
+.rifa-panel.active{display:block;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* Info banner */
+.info-banner{background:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;
+  display:flex;align-items:center;gap:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.info-banner .pix-box{flex:1;}
+.info-banner .pix-box strong{display:block;font-size:0.95rem;}
+.info-banner .pix-box span{font-size:0.8rem;color:#666;}
+.info-banner .value-box{text-align:center;padding:8px 14px;border-radius:8px;font-weight:800;font-size:1.1rem;}
+.homem-panel .value-box{background:#2d5016;color:#fff;}
+.mulher-panel .value-box{background:#4a1535;color:#fff;}
+
+/* Stats */
+.stats{display:flex;gap:8px;margin-bottom:12px;}
+.stat{flex:1;background:#fff;border-radius:8px;padding:8px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.stat .num{font-size:1.4rem;font-weight:800;}
+.stat .label{font-size:0.7rem;color:#888;text-transform:uppercase;letter-spacing:1px;}
+.homem-panel .stat .num{color:#2d5016;}
+.mulher-panel .stat .num{color:#4a1535;}
+
+/* ===================== GRID ===================== */
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-bottom:16px;}
+.num-btn{
+  aspect-ratio:1;border-radius:8px;border:none;cursor:pointer;
+  font-weight:700;font-size:0.75rem;transition:.15s;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 3px rgba(0,0,0,.12);
+}
+/* Available */
+.homem-panel .num-btn.livre{background:#fff;color:#2d5016;border:1.5px solid #b0c8a0;}
+.mulher-panel .num-btn.livre{background:#fff;color:#4a1535;border:1.5px solid #d0a0b8;}
+/* Reservado */
+.num-btn.reservado{background:#ffe082;color:#7a5a00;border:1.5px solid #f9a825;cursor:default;font-size:1rem;}
+/* Pago */
+.homem-panel .num-btn.pago{background:#2d5016;color:#fff;border:none;cursor:default;font-size:1rem;}
+.mulher-panel .num-btn.pago{background:#4a1535;color:#fff;border:none;cursor:default;font-size:1rem;}
+.num-btn:active{transform:scale(.92);}
+
+/* Legend */
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;font-size:0.75rem;}
+.legend-item{display:flex;align-items:center;gap:5px;}
+.legend-dot{width:14px;height:14px;border-radius:4px;}
+.ld-livre-h{background:#fff;border:1.5px solid #b0c8a0;}
+.ld-livre-m{background:#fff;border:1.5px solid #d0a0b8;}
+.ld-reservado{background:#ffe082;border:1.5px solid #f9a825;}
+.ld-pago-h{background:#2d5016;}
+.ld-pago-m{background:#4a1535;}
+
+/* ===================== PRIZE INFO ===================== */
+.prize{background:#fff;border-radius:12px;padding:14px;text-align:center;
+  margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.08);}
+.prize .label{font-size:0.7rem;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:4px;}
+.prize .name{font-size:1rem;font-weight:700;}
+.homem-panel .prize .name{color:#2d5016;}
+.mulher-panel .prize .name{color:#4a1535;}
+.prize .sorteio{font-size:0.8rem;color:#666;margin-top:4px;}
+
+/* ===================== MODAL ===================== */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;
+  align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:24px 20px;max-width:380px;width:100%;
+  position:relative;animation:slideUp .25s;}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal .close{position:absolute;top:12px;right:16px;background:none;border:none;
+  font-size:1.4rem;cursor:pointer;color:#999;}
+.modal h2{font-size:1.2rem;font-weight:800;margin-bottom:4px;}
+.modal .num-display{font-size:3rem;font-weight:900;text-align:center;padding:8px 0;}
+.modal-pix{background:#f5f5f5;border-radius:10px;padding:12px;margin:12px 0;}
+.modal-pix p{font-size:0.8rem;color:#666;margin-bottom:3px;}
+.modal-pix strong{font-size:1rem;display:block;}
+.modal-pix .copy-btn{margin-top:8px;width:100%;padding:8px;border:none;border-radius:6px;
+  cursor:pointer;font-weight:700;font-size:0.85rem;}
+.modal input[type=text]{width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;
+  font-size:0.9rem;margin-bottom:10px;}
+.modal input[type=text]:focus{outline:none;border-color:#9470C0;}
+.modal .confirm-btn{width:100%;padding:12px;border:none;border-radius:8px;
+  cursor:pointer;font-weight:700;font-size:0.95rem;color:#fff;transition:.2s;}
+.modal .confirm-btn:disabled{opacity:.5;cursor:not-allowed;}
+.modal .instruction{font-size:0.75rem;color:#888;text-align:center;margin-top:8px;line-height:1.4;}
+
+/* Modal homem */
+.homem-modal .modal h2{color:#2d5016;}
+.homem-modal .modal .num-display{color:#2d5016;}
+.homem-modal .confirm-btn{background:#2d5016;}
+.homem-modal .copy-btn{background:#2d5016;color:#fff;}
+
+/* Modal mulher */
+.mulher-modal .modal h2{color:#4a1535;}
+.mulher-modal .modal .num-display{color:#4a1535;}
+.mulher-modal .confirm-btn{background:#4a1535;}
+.mulher-modal .copy-btn{background:#4a1535;color:#fff;}
+
+/* Info modal (reservado/pago) */
+.info-modal .modal h2{color:#555;}
+.info-modal .modal .num-display{color:#888;}
+
+/* ===================== ADMIN ===================== */
+.admin-btn{position:fixed;bottom:16px;right:16px;width:44px;height:44px;border-radius:50%;
+  background:#9470C0;color:#fff;border:none;cursor:pointer;font-size:1.1rem;
+  box-shadow:0 3px 10px rgba(0,0,0,.2);z-index:900;}
+.admin-panel{background:#fff;border-radius:12px;padding:16px;margin-top:8px;
+  box-shadow:0 2px 10px rgba(0,0,0,.1);}
+.admin-panel h3{font-size:0.9rem;color:#666;margin-bottom:8px;}
+.admin-search{display:flex;gap:8px;margin-bottom:8px;}
+.admin-search input{flex:1;padding:8px;border:1.5px solid #ddd;border-radius:6px;font-size:0.85rem;}
+.admin-search button{padding:8px 12px;background:#9470C0;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;}
+.admin-list{max-height:200px;overflow-y:auto;}
+.admin-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0f0f0;font-size:0.82rem;}
+.admin-item .n{width:28px;height:28px;border-radius:6px;background:#f0f0f0;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.75rem;}
+.admin-item .info{flex:1;}
+.admin-item .info .name-txt{font-weight:600;}
+.admin-item .info .status-txt{font-size:0.7rem;color:#888;}
+.admin-item button{padding:4px 8px;border:none;border-radius:4px;cursor:pointer;font-size:0.7rem;font-weight:600;}
+.btn-pagar{background:#2d5016;color:#fff;}
+.btn-liberar{background:#e53935;color:#fff;}
+
+/* Toast */
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);
+  background:#333;color:#fff;padding:10px 20px;border-radius:8px;font-size:0.85rem;
+  opacity:0;transition:.3s;z-index:2000;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+
+/* Setup banner */
+.setup-banner{background:#fff3cd;border:1px solid #ffc107;border-radius:8px;
+  padding:10px 14px;margin:12px;font-size:0.8rem;color:#856404;}
+.setup-banner strong{display:block;margin-bottom:3px;}
+
+/* Loading */
+.loading{text-align:center;padding:20px;color:#888;font-size:0.85rem;}
+</style>
+</head>
+<body>
+
+<!-- ==================== SETUP BANNER ==================== -->
+<div class="setup-banner" id="setupBanner" style="display:none;">
+  <strong>⚠️ Configure o Firebase para sincronizar entre celulares</strong>
+  Sem o Firebase, os números são salvos só neste dispositivo.<br>
+  <a href="#" onclick="document.getElementById('setupInfo').style.display='block';this.style.display='none';" style="color:#0d6efd;">Ver como configurar →</a>
+  <div id="setupInfo" style="display:none;margin-top:8px;">
+    1. Acesse <strong>console.firebase.google.com</strong><br>
+    2. Crie um projeto grátis<br>
+    3. Vá em Realtime Database → Criar banco<br>
+    4. Copie as configurações e cole no código onde está "COLE_AQUI"<br>
+    5. Em Rules, cole: <code>{"rules":{".read":true,".write":true}}</code>
+  </div>
+</div>
+
+<!-- ==================== HEADER ==================== -->
+<div class="header">
+  <h1>Rifa dos Noivos</h1>
+  <div class="subtitle" style="font-family:Georgia,serif;font-style:italic;">Luiz &amp; Nathani</div>
+  <div class="tagline">Ajude a tornar nosso grande dia ainda mais especial! 💍</div>
+</div>
+
+<!-- ==================== TABS ==================== -->
+<div class="tabs">
+  <button class="tab homem active" onclick="switchTab('homem')">🟢 Rifa Homem<br><small>Kit Malbec</small></button>
+  <button class="tab mulher" onclick="switchTab('mulher')">🩷 Rifa Mulher<br><small>Kit Floratta</small></button>
+</div>
+
+<!-- ==================== RIFA HOMEM ==================== -->
+<div class="rifa-panel homem-panel active" id="homem-panel">
+
+  <div class="info-banner">
+    <div class="pix-box">
+      <strong>Chave PIX</strong>
+      <span>(61) 99569-2496</span><br>
+      <span style="font-size:0.72rem;color:#aaa;">Nathani Rodrigues de Araujo</span>
+    </div>
+    <div class="value-box">R$&nbsp;10</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="h-livres">-</div><div class="label">Disponíveis</div></div>
+    <div class="stat"><div class="num" id="h-reservados">-</div><div class="label">Reservados</div></div>
+    <div class="stat"><div class="num" id="h-pagos">-</div><div class="label">Pagos</div></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot ld-livre-h"></div> Disponível</div>
+    <div class="legend-item"><div class="legend-dot ld-reservado"></div> Aguardando pgt</div>
+    <div class="legend-item"><div class="legend-dot ld-pago-h"></div> Pago 💚</div>
+  </div>
+
+  <div class="grid" id="grid-homem">
+    <div class="loading">Carregando...</div>
+  </div>
+
+  <div class="prize">
+    <div class="label">Prêmio</div>
+    <div class="name">🧴 Kit Malbec Boticário</div>
+    <div class="sorteio">📅 Sorteio: 22/12/2026</div>
+  </div>
+</div>
+
+<!-- ==================== RIFA MULHER ==================== -->
+<div class="rifa-panel mulher-panel" id="mulher-panel">
+
+  <div class="info-banner">
+    <div class="pix-box">
+      <strong>Chave PIX</strong>
+      <span>(61) 99569-2496</span><br>
+      <span style="font-size:0.72rem;color:#aaa;">Nathani Rodrigues de Araujo</span>
+    </div>
+    <div class="value-box">R$&nbsp;10</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="m-livres">-</div><div class="label">Disponíveis</div></div>
+    <div class="stat"><div class="num" id="m-reservados">-</div><div class="label">Reservados</div></div>
+    <div class="stat"><div class="num" id="m-pagos">-</div><div class="label">Pagos</div></div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot ld-livre-m"></div> Disponível</div>
+    <div class="legend-item"><div class="legend-dot ld-reservado"></div> Aguardando pgt</div>
+    <div class="legend-item"><div class="legend-dot ld-pago-m"></div> Pago 💗</div>
+  </div>
+
+  <div class="grid" id="grid-mulher">
+    <div class="loading">Carregando...</div>
+  </div>
+
+  <div class="prize">
+    <div class="label">Prêmio</div>
+    <div class="name">🌹 Kit Floratta Red Passion</div>
+    <div class="sorteio">📅 Sorteio: 22/12/2026</div>
+  </div>
+</div>
+
+<!-- ==================== MODAL ESCOLHER NÚMERO ==================== -->
+<div class="modal-overlay" id="pickModal">
+  <div class="modal" id="pickModalInner">
+    <button class="close" onclick="closeModal('pickModal')">✕</button>
+    <h2 id="pickTitle">Número</h2>
+    <div class="num-display" id="pickNum"></div>
+
+    <div class="modal-pix">
+      <p>Chave PIX (telefone)</p>
+      <strong>(61) 99569-2496</strong>
+      <p style="margin-top:6px;">Nome: Nathani Rodrigues de Araujo</p>
+      <p>Valor: <strong>R$ 10,00</strong></p>
+      <button class="copy-btn" id="copyBtn" onclick="copyPix()">📋 Copiar chave PIX</button>
+    </div>
+
+    <input type="text" id="buyerName" placeholder="Seu nome completo *" maxlength="40">
+    <button class="confirm-btn" id="confirmBtn" onclick="confirmReserva()">
+      ✅ Reservar e pagar
+    </button>
+    <p class="instruction">
+      1. Copie a chave PIX acima<br>
+      2. Faça o pagamento de R$ 10,00<br>
+      3. Clique em "Reservar" — seu número será marcado ✅
+    </p>
+  </div>
+</div>
+
+<!-- ==================== MODAL INFO (reservado/pago) ==================== -->
+<div class="modal-overlay info-modal" id="infoModal">
+  <div class="modal">
+    <button class="close" onclick="closeModal('infoModal')">✕</button>
+    <h2>Número <span id="infoNum"></span></h2>
+    <div style="text-align:center;padding:16px 0;">
+      <div style="font-size:2.5rem;" id="infoEmoji"></div>
+      <p style="font-weight:700;font-size:1rem;margin:8px 0;" id="infoName"></p>
+      <p style="font-size:0.85rem;color:#888;" id="infoStatus"></p>
+    </div>
+    <button onclick="closeModal('infoModal')" style="width:100%;padding:10px;background:#eee;border:none;border-radius:8px;cursor:pointer;font-weight:600;">Fechar</button>
+  </div>
+</div>
+
+<!-- ==================== MODAL ADMIN ==================== -->
+<div class="modal-overlay" id="adminModal">
+  <div class="modal">
+    <button class="close" onclick="closeModal('adminModal')">✕</button>
+    <h2 style="color:#9470C0;">⚙️ Admin</h2>
+
+    <div id="adminLogin">
+      <p style="font-size:0.85rem;color:#666;margin:8px 0;">Senha de administrador:</p>
+      <input type="password" id="adminPwd" placeholder="Senha" style="width:100%;padding:9px;border:1.5px solid #ddd;border-radius:8px;margin-bottom:8px;">
+      <button onclick="checkAdmin()" style="width:100%;padding:10px;background:#9470C0;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700;">Entrar</button>
+    </div>
+
+    <div id="adminContent" style="display:none;">
+      <p style="font-size:0.8rem;color:#888;margin-bottom:8px;">Clique em um número para confirmar pagamento ou liberar</p>
+
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button onclick="showAdminTab('homem')" id="admin-tab-h" style="flex:1;padding:7px;background:#2d5016;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.8rem;font-weight:700;">Homem 🟢</button>
+        <button onclick="showAdminTab('mulher')" id="admin-tab-m" style="flex:1;padding:7px;background:#eee;color:#333;border:none;border-radius:6px;cursor:pointer;font-size:0.8rem;font-weight:700;">Mulher 🩷</button>
+      </div>
+
+      <div class="admin-panel" id="admin-homem">
+        <h3>Reservas — Rifa Homem</h3>
+        <div class="admin-list" id="list-homem">-</div>
+      </div>
+      <div class="admin-panel" id="admin-mulher" style="display:none;">
+        <h3>Reservas — Rifa Mulher</h3>
+        <div class="admin-list" id="list-mulher">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Admin button -->
+<button class="admin-btn" onclick="openAdmin()" title="Admin">⚙️</button>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ==================== SCRIPT ==================== -->
+<script>
+// ═══════════════════════════════════════
+//  JSONBIN CONFIG
+// ═══════════════════════════════════════
+const BIN_ID  = '6b07529dab3a7b61448102d2';
+const BIN_KEY = '$2a$10$R2BPMJc60QFzb1yGTlrhduifn76SDegvhKR5l7uxy2wEMZs65Ol3q';
+const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+
+async function readBin() {
+  try {
+    const r = await fetch(BIN_URL, {
+      headers: { 'X-Master-Key': BIN_KEY }
+    });
+    const data = await r.json();
+    return data.record || { homem:{}, mulher:{} };
+  } catch(e) { return null; }
+}
+
+async function writeBin(data) {
+  try {
+    await fetch(BIN_URL, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Master-Key': BIN_KEY
+      },
+      body: JSON.stringify(data)
+    });
+  } catch(e) { console.error('Erro ao salvar:', e); }
+}
+
+// ═══════════════════════════════════════
+//  SENHA ADMIN (mude para uma senha segura)
+// ═══════════════════════════════════════
+const ADMIN_PASSWORD = "naty2027";
+
+// ═══════════════════════════════════════
+//  ESTADO
+// ═══════════════════════════════════════
+let state = { homem: {}, mulher: {} };
+let isSaving = false;
+let pickingRifa = null;
+let pickingNum = null;
+
+// ══════════════════════
+//  INICIALIZAÇÃO
+// ══════════════════════
+
+// Números já pagos (pré-carregados das imagens)
+const PRE_PAGOS = {
+  homem:  [1,2,6,10,15,16,17,19,24,26,36,39,42,46,50,68,70,80,90,95,100],
+  mulher: [3,7,9,10,15,20,24,25,28,46,51,52,53,55,75]
+};
+
+function initPrePagos(rifa) {
+  PRE_PAGOS[rifa].forEach(n => {
+    if (!state[rifa][n]) {
+      state[rifa][n] = { status: 'pago', nome: 'Reservado ✓', rifa, numero: n, ts: 0 };
+    }
+  });
+}
+
+window.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('setupBanner').style.display = 'none';
+  showToast('🔄 Carregando rifa...');
+
+  const data = await readBin();
+  if (data) {
+    state.homem = data.homem || {};
+    state.mulher = data.mulher || {};
+
+    // Insere pré-pagos se ainda não estiverem
+    let changed = false;
+    ['homem','mulher'].forEach(rifa => {
+      PRE_PAGOS[rifa].forEach(n => {
+        if (!state[rifa][n]) {
+          state[rifa][n] = { status:'pago', nome:'Reservado ✓', rifa, numero:n, ts:0 };
+          changed = true;
+        }
+      });
+    });
+    if (changed) await writeBin(state);
+  } else {
+    // Fallback localStorage
+    loadFromStorage();
+    initPrePagos('homem');
+    initPrePagos('mulher');
+  }
+
+  renderGrid('homem');
+  renderGrid('mulher');
+  updateStats('homem');
+  updateStats('mulher');
+  showToast('✅ Rifa carregada!');
+
+  // Atualiza a cada 20 segundos para ver novos reservados
+  setInterval(async () => {
+    const fresh = await readBin();
+    if (fresh) {
+      state.homem = fresh.homem || {};
+      state.mulher = fresh.mulher || {};
+      renderGrid('homem');
+      renderGrid('mulher');
+      updateStats('homem');
+      updateStats('mulher');
+    }
+  }, 20000);
+});
+
+// ══════════════════════
+//  FIREBASE LISTENERS
+// ══════════════════════
+function listenFirebase(rifa) {
+  db.ref('rifa/' + rifa).once('value', snap => {
+    // Na primeira carga, insere os pré-pagos se o banco estiver vazio
+    if (!snap.val()) {
+      const updates = {};
+      PRE_PAGOS[rifa].forEach(n => {
+        updates[n] = { status:'pago', nome:'Reservado ✓', rifa, numero:n, ts:0 };
+      });
+      db.ref('rifa/' + rifa).update(updates);
+    }
+  });
+  db.ref('rifa/' + rifa).on('value', snap => {
+    state[rifa] = snap.val() || {};
+    renderGrid(rifa);
+    updateStats(rifa);
+    if (document.getElementById('adminContent').style.display !== 'none') {
+      renderAdminList(rifa);
+    }
+  });
+}
+
+// ══════════════════════
+//  LOCALSTORAGE
+// ══════════════════════
+function loadFromStorage() {
+  const h = localStorage.getItem('rifa_homem');
+  const m = localStorage.getItem('rifa_mulher');
+  state.homem = h ? JSON.parse(h) : {};
+  state.mulher = m ? JSON.parse(m) : {};
+}
+
+function saveToStorage() {
+  localStorage.setItem('rifa_homem', JSON.stringify(state.homem));
+  localStorage.setItem('rifa_mulher', JSON.stringify(state.mulher));
+}
+
+// ══════════════════════
+//  RENDER GRID
+// ══════════════════════
+function renderGrid(rifa) {
+  const grid = document.getElementById('grid-' + rifa);
+  const heart = rifa === 'homem' ? '💚' : '💗';
+  let html = '';
+  for (let i = 1; i <= 100; i++) {
+    const data = state[rifa][i] || null;
+    const status = data ? data.status : 'livre';
+    const pad = i < 10 ? '0'+i : ''+i;
+
+    if (status === 'pago') {
+      html += `<button class="num-btn pago" title="${data.nome} — PAGO ✓">${heart}</button>`;
+    } else if (status === 'reservado') {
+      html += `<button class="num-btn reservado" onclick="showInfo('${rifa}',${i})" title="${data.nome} — aguardando pgt">🤍</button>`;
+    } else {
+      html += `<button class="num-btn livre" onclick="pickNumber('${rifa}',${i})">${pad}</button>`;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+// ══════════════════════
+//  STATS
+// ══════════════════════
+function updateStats(rifa) {
+  let livres=0, reservados=0, pagos=0;
+  for (let i = 1; i <= 100; i++) {
+    const s = state[rifa][i] ? state[rifa][i].status : 'livre';
+    if (s === 'livre') livres++;
+    else if (s === 'reservado') reservados++;
+    else pagos++;
+  }
+  const prefix = rifa === 'homem' ? 'h' : 'm';
+  document.getElementById(prefix+'-livres').textContent = livres;
+  document.getElementById(prefix+'-reservados').textContent = reservados;
+  document.getElementById(prefix+'-pagos').textContent = pagos;
+}
+
+// ══════════════════════
+//  PICK NUMBER (clicar num livre)
+// ══════════════════════
+function pickNumber(rifa, num) {
+  pickingRifa = rifa;
+  pickingNum = num;
+  const pad = num < 10 ? '0'+num : ''+num;
+  const modal = document.getElementById('pickModal');
+  const inner = document.getElementById('pickModalInner');
+
+  document.getElementById('pickTitle').textContent = `Número ${pad}`;
+  document.getElementById('pickNum').textContent = pad;
+  document.getElementById('buyerName').value = '';
+  document.getElementById('confirmBtn').disabled = false;
+
+  if (rifa === 'homem') {
+    inner.className = 'modal homem-modal';
+    document.getElementById('pickTitle').style.color = '#2d5016';
+  } else {
+    inner.className = 'modal mulher-modal';
+    document.getElementById('pickTitle').style.color = '#4a1535';
+  }
+
+  modal.classList.add('show');
+}
+
+// ══════════════════════
+//  CONFIRM RESERVA
+// ══════════════════════
+async function confirmReserva() {
+  const nome = document.getElementById('buyerName').value.trim();
+  if (!nome) { showToast('Por favor, informe seu nome! 👆'); return; }
+  if (isSaving) return;
+
+  isSaving = true;
+  document.getElementById('confirmBtn').disabled = true;
+  document.getElementById('confirmBtn').textContent = 'Salvando...';
+
+  // Verifica se número ainda está livre
+  const fresh = await readBin();
+  if (fresh && fresh[pickingRifa] && fresh[pickingRifa][pickingNum]) {
+    isSaving = false;
+    document.getElementById('confirmBtn').disabled = false;
+    document.getElementById('confirmBtn').textContent = '✅ Reservar e pagar';
+    closeModal('pickModal');
+    showToast('⚠️ Número já foi reservado por outra pessoa!');
+    state[pickingRifa] = fresh[pickingRifa];
+    renderGrid(pickingRifa);
+    updateStats(pickingRifa);
+    return;
+  }
+
+  if (fresh) state = { homem: fresh.homem||{}, mulher: fresh.mulher||{} };
+  state[pickingRifa][pickingNum] = {
+    status: 'reservado', nome, rifa: pickingRifa,
+    numero: pickingNum, ts: Date.now()
+  };
+
+  await writeBin(state);
+  saveToStorage();
+
+  isSaving = false;
+  closeModal('pickModal');
+  renderGrid(pickingRifa);
+  updateStats(pickingRifa);
+  showToast(`✅ Número ${pickingNum < 10 ? '0'+pickingNum : pickingNum} reservado para ${nome}!`);
+}
+
+// ══════════════════════
+//  SHOW INFO (num reservado/pago)
+// ══════════════════════
+function showInfo(rifa, num) {
+  const data = state[rifa][num];
+  if (!data) return;
+  const pad = num < 10 ? '0'+num : ''+num;
+  document.getElementById('infoNum').textContent = pad;
+  document.getElementById('infoName').textContent = data.nome;
+  if (data.status === 'pago') {
+    document.getElementById('infoEmoji').textContent = rifa === 'homem' ? '💚' : '💗';
+    document.getElementById('infoStatus').textContent = 'Pagamento confirmado ✅';
+  } else {
+    document.getElementById('infoEmoji').textContent = '🤍';
+    document.getElementById('infoStatus').textContent = 'Aguardando confirmação de pagamento';
+  }
+  document.getElementById('infoModal').classList.add('show');
+}
+
+// ══════════════════════
+//  COPY PIX
+// ══════════════════════
+function copyPix() {
+  const key = '61995692496';
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(key).then(() => showToast('Chave PIX copiada! 📋'));
+  } else {
+    const el = document.createElement('input');
+    el.value = key; document.body.appendChild(el);
+    el.select(); document.execCommand('copy'); document.body.removeChild(el);
+    showToast('Chave PIX copiada! 📋');
+  }
+}
+
+// ══════════════════════
+//  ADMIN
+// ══════════════════════
+function openAdmin() {
+  document.getElementById('adminModal').classList.add('show');
+  document.getElementById('adminPwd').value = '';
+  document.getElementById('adminContent').style.display = 'none';
+  document.getElementById('adminLogin').style.display = 'block';
+}
+
+function checkAdmin() {
+  const pwd = document.getElementById('adminPwd').value;
+  if (pwd === ADMIN_PASSWORD) {
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminContent').style.display = 'block';
+    renderAdminList('homem');
+    renderAdminList('mulher');
+  } else {
+    showToast('Senha incorreta ❌');
+  }
+}
+
+let adminTab = 'homem';
+function showAdminTab(t) {
+  adminTab = t;
+  document.getElementById('admin-homem').style.display = t === 'homem' ? 'block' : 'none';
+  document.getElementById('admin-mulher').style.display = t === 'mulher' ? 'block' : 'none';
+  document.getElementById('admin-tab-h').style.background = t === 'homem' ? '#2d5016' : '#eee';
+  document.getElementById('admin-tab-h').style.color = t === 'homem' ? '#fff' : '#333';
+  document.getElementById('admin-tab-m').style.background = t === 'mulher' ? '#4a1535' : '#eee';
+  document.getElementById('admin-tab-m').style.color = t === 'mulher' ? '#fff' : '#333';
+}
+
+function renderAdminList(rifa) {
+  const list = document.getElementById('list-' + rifa);
+  const items = Object.entries(state[rifa]).filter(([k, v]) => v && v.nome);
+  if (!items.length) { list.innerHTML = '<p style="font-size:0.8rem;color:#aaa;padding:8px 0;">Nenhuma reserva ainda</p>'; return; }
+  list.innerHTML = items.sort((a,b)=>a[0]-b[0]).map(([num, d]) => {
+    const pad = num < 10 ? '0'+num : ''+num;
+    const statusColor = d.status === 'pago' ? '#2d5016' : '#c8820a';
+    return `<div class="admin-item">
+      <div class="n">${pad}</div>
+      <div class="info">
+        <div class="name-txt">${d.nome}</div>
+        <div class="status-txt" style="color:${statusColor}">${d.status === 'pago' ? 'PAGO ✅' : '⏳ aguardando pgt'}</div>
+      </div>
+      ${d.status !== 'pago' ? `<button class="btn-pagar" onclick="adminPagar('${rifa}',${num})">✅ Pago</button>` : ''}
+      <button class="btn-liberar" onclick="adminLiberar('${rifa}',${num})">🗑</button>
+    </div>`;
+  }).join('');
+}
+
+async function adminPagar(rifa, num) {
+  const data = { ...state[rifa][num], status: 'pago' };
+  state[rifa][num] = data;
+  await writeBin(state);
+  saveToStorage();
+  renderGrid(rifa); updateStats(rifa); renderAdminList(rifa);
+  showToast(`💰 Nº ${num} marcado como pago!`);
+}
+
+async function adminLiberar(rifa, num) {
+  if (!confirm(`Liberar número ${num}?`)) return;
+  delete state[rifa][num];
+  await writeBin(state);
+  saveToStorage();
+  renderGrid(rifa); updateStats(rifa); renderAdminList(rifa);
+  showToast(`🔓 Nº ${num} liberado!`);
+}
+
+// ══════════════════════
+//  UI HELPERS
+// ══════════════════════
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.rifa-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(tab+'-panel').classList.add('active');
+  document.querySelector('.tab.' + tab).classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('show');
+  });
+});
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
