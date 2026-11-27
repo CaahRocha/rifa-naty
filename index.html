@@ -61,6 +61,26 @@ body{font-family:'Segoe UI',sans-serif;background:#f5f0e3;min-height:100vh;}
 .mulher-panel .num-btn.livre{background:#fff;color:#4a1535;border:1.5px solid #d0a0b8;}
 /* Reservado */
 .num-btn.reservado{background:#ffe082;color:#7a5a00;border:1.5px solid #f9a825;cursor:default;font-size:1rem;}
+/* No carrinho (selecionado mas não confirmado) */
+.homem-panel .num-btn.cart{background:#e8f5e9;color:#2d5016;border:2px solid #2d5016;font-weight:800;transform:scale(1.05);}
+.mulher-panel .num-btn.cart{background:#fce4ec;color:#4a1535;border:2px solid #4a1535;font-weight:800;transform:scale(1.05);}
+
+/* Painel do carrinho */
+.cart-panel{
+  background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;
+}
+.cart-panel.show{display:block;}
+.cart-nums{font-size:0.85rem;color:#555;margin-bottom:6px;line-height:1.5;}
+.cart-nums span{display:inline-block;background:#f0e8ff;border-radius:4px;padding:1px 6px;margin:2px;font-weight:700;}
+.cart-total{font-weight:800;font-size:1rem;margin-bottom:8px;}
+.homem-panel .cart-total{color:#2d5016;}
+.mulher-panel .cart-total{color:#4a1535;}
+.cart-actions{display:flex;gap:8px;}
+.btn-finalizar{flex:1;padding:10px;border:none;border-radius:8px;cursor:pointer;font-weight:700;font-size:0.9rem;color:#fff;}
+.homem-panel .btn-finalizar{background:#2d5016;}
+.mulher-panel .btn-finalizar{background:#4a1535;}
+.btn-limpar{padding:10px 14px;background:#f5f5f5;color:#666;border:none;border-radius:8px;cursor:pointer;font-size:0.85rem;}
 /* Pago */
 .homem-panel .num-btn.pago{background:#2d5016;color:#fff;border:none;cursor:default;font-size:1rem;}
 .mulher-panel .num-btn.pago{background:#4a1535;color:#fff;border:none;cursor:default;font-size:1rem;}
@@ -218,6 +238,16 @@ body{font-family:'Segoe UI',sans-serif;background:#f5f0e3;min-height:100vh;}
     <div class="loading">Carregando...</div>
   </div>
 
+  <!-- CARRINHO HOMEM -->
+  <div class="cart-panel" id="cart-homem">
+    <div class="cart-nums" id="cart-nums-homem">Nenhum número selecionado</div>
+    <div class="cart-total" id="cart-total-homem">Total: R$ 0,00</div>
+    <div class="cart-actions">
+      <button class="btn-limpar" onclick="clearCart('homem')">✕ Limpar</button>
+      <button class="btn-finalizar" onclick="finalizarCart('homem')">✅ Confirmar e pagar</button>
+    </div>
+  </div>
+
   <div class="prize">
     <div class="label">Prêmio</div>
     <div class="name">🧴 Kit Malbec Boticário</div>
@@ -253,6 +283,16 @@ body{font-family:'Segoe UI',sans-serif;background:#f5f0e3;min-height:100vh;}
     <div class="loading">Carregando...</div>
   </div>
 
+  <!-- CARRINHO MULHER -->
+  <div class="cart-panel" id="cart-mulher">
+    <div class="cart-nums" id="cart-nums-mulher">Nenhum número selecionado</div>
+    <div class="cart-total" id="cart-total-mulher">Total: R$ 0,00</div>
+    <div class="cart-actions">
+      <button class="btn-limpar" onclick="clearCart('mulher')">✕ Limpar</button>
+      <button class="btn-finalizar" onclick="finalizarCart('mulher')">✅ Confirmar e pagar</button>
+    </div>
+  </div>
+
   <div class="prize">
     <div class="label">Prêmio</div>
     <div class="name">🌹 Kit Floratta Red Passion</div>
@@ -271,7 +311,7 @@ body{font-family:'Segoe UI',sans-serif;background:#f5f0e3;min-height:100vh;}
       <p>Chave PIX (telefone)</p>
       <strong>(61) 99569-2496</strong>
       <p style="margin-top:6px;">Nome: Nathani Rodrigues de Araujo</p>
-      <p>Valor: <strong>R$ 10,00</strong></p>
+      <p>Valor: <strong id="pickValor">R$ 10,00</strong></p>
       <button class="copy-btn" id="copyBtn" onclick="copyPix()">📋 Copiar chave PIX</button>
     </div>
 
@@ -383,6 +423,9 @@ let state = { homem: {}, mulher: {} };
 let isSaving = false;
 let pickingRifa = null;
 let pickingNum = null;
+
+// CARRINHO — números selecionados antes de confirmar
+let cart = { homem: new Set(), mulher: new Set() };
 
 // ══════════════════════
 //  INICIALIZAÇÃO
@@ -499,13 +542,16 @@ function renderGrid(rifa) {
     const data = state[rifa][i] || null;
     const status = data ? data.status : 'livre';
     const pad = i < 10 ? '0'+i : ''+i;
+    const inCart = cart[rifa].has(i);
 
     if (status === 'pago') {
       html += `<button class="num-btn pago" title="${data.nome} — PAGO ✓">${heart}</button>`;
     } else if (status === 'reservado') {
       html += `<button class="num-btn reservado" onclick="showInfo('${rifa}',${i})" title="${data.nome} — aguardando pgt">🤍</button>`;
+    } else if (inCart) {
+      html += `<button class="num-btn cart" onclick="toggleCart('${rifa}',${i})" title="Clique para remover">${pad}</button>`;
     } else {
-      html += `<button class="num-btn livre" onclick="pickNumber('${rifa}',${i})">${pad}</button>`;
+      html += `<button class="num-btn livre" onclick="toggleCart('${rifa}',${i})">${pad}</button>`;
     }
   }
   grid.innerHTML = html;
@@ -529,19 +575,57 @@ function updateStats(rifa) {
 }
 
 // ══════════════════════
-//  PICK NUMBER (clicar num livre)
+//  CARRINHO
 // ══════════════════════
-function pickNumber(rifa, num) {
+function toggleCart(rifa, num) {
+  if (cart[rifa].has(num)) {
+    cart[rifa].delete(num);
+  } else {
+    cart[rifa].add(num);
+  }
+  renderGrid(rifa);
+  updateCartPanel(rifa);
+}
+
+function updateCartPanel(rifa) {
+  const panel = document.getElementById('cart-' + rifa);
+  const numsEl = document.getElementById('cart-nums-' + rifa);
+  const totalEl = document.getElementById('cart-total-' + rifa);
+  const count = cart[rifa].size;
+
+  if (count === 0) {
+    panel.classList.remove('show');
+    return;
+  }
+  panel.classList.add('show');
+  const sorted = [...cart[rifa]].sort((a,b)=>a-b);
+  numsEl.innerHTML = 'Selecionados: ' + sorted.map(n=>`<span>${n<10?'0'+n:n}</span>`).join('');
+  totalEl.textContent = `Total: R$ ${(count*10).toFixed(2).replace('.',',')}`;
+}
+
+function clearCart(rifa) {
+  cart[rifa].clear();
+  renderGrid(rifa);
+  updateCartPanel(rifa);
+}
+
+function finalizarCart(rifa) {
+  if (cart[rifa].size === 0) return;
   pickingRifa = rifa;
-  pickingNum = num;
-  const pad = num < 10 ? '0'+num : ''+num;
+  const count = cart[rifa].size;
+  const sorted = [...cart[rifa]].sort((a,b)=>a-b);
+  const numsStr = sorted.map(n=>n<10?'0'+n:''+n).join(', ');
+  const total = `R$ ${(count*10).toFixed(2).replace('.',',')}`;
+
   const modal = document.getElementById('pickModal');
   const inner = document.getElementById('pickModalInner');
-
-  document.getElementById('pickTitle').textContent = `Número ${pad}`;
-  document.getElementById('pickNum').textContent = pad;
+  document.getElementById('pickTitle').textContent = count === 1 ? `Número ${numsStr}` : `${count} números`;
+  document.getElementById('pickNum').innerHTML = count === 1 ? numsStr :
+    `<span style="font-size:0.45em;line-height:1.3;">${numsStr}</span>`;
+  document.getElementById('pickValor').textContent = total;
   document.getElementById('buyerName').value = '';
   document.getElementById('confirmBtn').disabled = false;
+  document.getElementById('confirmBtn').textContent = `✅ Reservar ${count} número${count>1?'s':''} · ${total}`;
 
   if (rifa === 'homem') {
     inner.className = 'modal homem-modal';
@@ -550,7 +634,6 @@ function pickNumber(rifa, num) {
     inner.className = 'modal mulher-modal';
     document.getElementById('pickTitle').style.color = '#4a1535';
   }
-
   modal.classList.add('show');
 }
 
@@ -566,34 +649,42 @@ async function confirmReserva() {
   document.getElementById('confirmBtn').disabled = true;
   document.getElementById('confirmBtn').textContent = 'Salvando...';
 
-  // Verifica se número ainda está livre
+  // Verifica se todos os números ainda estão livres
   const fresh = await readBin();
-  if (fresh && fresh[pickingRifa] && fresh[pickingRifa][pickingNum]) {
+  if (fresh) {
+    state = { homem: fresh.homem||{}, mulher: fresh.mulher||{} };
+  }
+
+  const nums = [...cart[pickingRifa]].sort((a,b)=>a-b);
+  const conflitos = nums.filter(n => state[pickingRifa][n]);
+
+  if (conflitos.length > 0) {
     isSaving = false;
     document.getElementById('confirmBtn').disabled = false;
-    document.getElementById('confirmBtn').textContent = '✅ Reservar e pagar';
+    document.getElementById('confirmBtn').textContent = '✅ Reservar';
     closeModal('pickModal');
-    showToast('⚠️ Número já foi reservado por outra pessoa!');
-    state[pickingRifa] = fresh[pickingRifa];
-    renderGrid(pickingRifa);
-    updateStats(pickingRifa);
+    // Remove conflitos do carrinho
+    conflitos.forEach(n => cart[pickingRifa].delete(n));
+    renderGrid(pickingRifa); updateStats(pickingRifa); updateCartPanel(pickingRifa);
+    showToast(`⚠️ Nº ${conflitos.join(', ')} já foram reservados! Escolha outros.`);
     return;
   }
 
-  if (fresh) state = { homem: fresh.homem||{}, mulher: fresh.mulher||{} };
-  state[pickingRifa][pickingNum] = {
-    status: 'reservado', nome, rifa: pickingRifa,
-    numero: pickingNum, ts: Date.now()
-  };
+  // Reserva todos os números do carrinho
+  const ts = Date.now();
+  nums.forEach(n => {
+    state[pickingRifa][n] = { status:'reservado', nome, rifa:pickingRifa, numero:n, ts };
+  });
 
   await writeBin(state);
   saveToStorage();
-
+  cart[pickingRifa].clear();
   isSaving = false;
+
   closeModal('pickModal');
-  renderGrid(pickingRifa);
-  updateStats(pickingRifa);
-  showToast(`✅ Número ${pickingNum < 10 ? '0'+pickingNum : pickingNum} reservado para ${nome}!`);
+  renderGrid(pickingRifa); updateStats(pickingRifa); updateCartPanel(pickingRifa);
+  const total = `R$ ${(nums.length*10).toFixed(2).replace('.',',')}`;
+  showToast(`✅ ${nums.length} número${nums.length>1?'s':''} reservado${nums.length>1?'s':''} para ${nome}! Total: ${total}`);
 }
 
 // ══════════════════════
